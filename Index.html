@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>AeroOS</title>
+    <style>
+        :root {
+            --win-gray: #ced0cf;
+            --aero-blue: #00bcff;
+            --aero-green: #76b900;
+        }
+
+            body, html {
+            margin: 0; padding: 0; height: 100%; width: 100%;
+            font-family: "Tahoma", sans-serif;
+            overflow: hidden; user-select: none;
+        }
+
+        .desktop-bg {
+            position: fixed; inset: 0;
+            background: radial-gradient(circle at 50% -20%, #ffffff 0%, #00bcff 30%, #0078d7 60%, #76b900 100%);
+            z-index: -1;
+        }
+
+        /* --- LOGIN & LOADING --- */
+        #login-screen {
+            position: fixed; inset: 0; background: linear-gradient(135deg, #0054e3, #27c4fb);
+            display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 1000; color: white;
+        }
+        .user-avatar { width: 120px; height: 120px; background: url('https://cataas.com/cat/cute') center/cover; border: 4px solid white; border-radius: 15px; margin-bottom: 15px; }
+
+        #loading-screen { position: fixed; inset: 0; background: black; display: none; flex-direction: column; justify-content: center; align-items: center; z-index: 900; color: white; }
+        .loader-bar { width: 300px; height: 20px; border: 2px solid #444; padding: 3px; }
+        .loader-progress { width: 0%; height: 100%; background: linear-gradient(90deg, #76b900, #fff); }
+
+        /* --- DESKTOP --- */
+        #desktop { display: none; height: 100%; position: relative; padding: 20px; }
+        .big-warning { position: absolute; top: 5%; left: 50%; transform: translateX(-50%); font-size: 2.2rem; font-weight: 900; color: white; text-shadow: 3px 3px 6px rgba(0,0,0,0.5); text-align: center; width: 90%; pointer-events: none; }
+
+        .icon {
+            position: absolute; width: 85px; height: 100px;
+            display: flex; flex-direction: column; align-items: center; text-align: center;
+            color: white; text-shadow: 2px 2px 3px black; font-size: 11px;
+        }
+        .icon img { width: 50px; height: 50px; margin-bottom: 5px; pointer-events: none; }
+        .icon span { background: rgba(0,0,0,0.4); padding: 2px 4px; border-radius: 3px; pointer-events: none; }
+
+        /* --- WINDOWS --- */
+        .window {
+            position: absolute; background: var(--win-gray);
+            border: 3px solid; border-color: #fff #5a5a5a #5a5a5a #fff;
+            box-shadow: 10px 10px 40px rgba(0,0,0,0.4);
+            display: none; z-index: 10; overflow: hidden; resize: both;
+        }
+        .title-bar { background: linear-gradient(90deg, #0054e3, #27c4fb); color: white; padding: 8px 10px; display: flex; justify-content: space-between; align-items: center; font-weight: bold; }
+        .close-btn { background: #e81123; color: white; border: 1px solid #fff; width: 22px; height: 22px; text-align: center; line-height: 18px; }
+
+        /* CHAT APP */
+        .chat-container { display: flex; height: 300px; background: white; }
+        .chat-sidebar { width: 100px; border-right: 1px solid #ccc; background: #eee; }
+        .contact { padding: 8px; font-size: 12px; border-bottom: 1px solid #ddd; }
+        .chat-main { flex-grow: 1; padding: 10px; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; }
+        .bubble { padding: 6px 10px; border-radius: 10px; font-size: 12px; max-width: 80%; }
+        .received { background: #f1f0f0; align-self: flex-start; }
+        .sent { background: #00bcff; color: white; align-self: flex-end; }
+
+        /* SOCIALS APP */
+        .feed { height: 400px; overflow-y: auto; background: white; padding: 10px; width: 320px; }
+        .post { border-bottom: 1px solid #eee; margin-bottom: 15px; padding-bottom: 10px; }
+        .post img { width: 100%; border-radius: 5px; }
+        .user-info { display: flex; align-items: center; gap: 8px; font-weight: bold; font-size: 13px; margin-bottom: 5px; }
+        .user-info img { width: 25px; height: 25px; border-radius: 50%; }
+
+        .taskbar { position: fixed; bottom: 0; left: 0; width: 100%; height: 40px; background: linear-gradient(to bottom, #27c4fb, #0054e3); display: flex; align-items: center; z-index: 800; }
+        .start-btn { height: 100%; padding: 0 15px; background: #76b900; color: white; font-weight: bold; border: none; border-top-right-radius: 15px; border-bottom-right-radius: 15px; }
+    </style>
+</head>
+<body>
+
+<div class="desktop-bg"></div>
+
+<div id="login-screen">
+    <div class="user-avatar"></div>
+    <h3>Admin_Kitten</h3>
+    <div style="display:flex; gap:5px;">
+        <input type="password" id="passInput" placeholder="Pass: 1234">
+        <button onclick="checkLogin()">Go</button>
+    </div>
+</div>
+
+<div id="loading-screen">
+    <div class="loader-bar"><div class="loader-progress" id="progress"></div></div>
+    <p>Loading AeroOS Components...</p>
+</div>
+
+<div id="desktop">
+    <div class="big-warning">ONLY THE CALCULATOR WORKS BUT THE OTHERS HAVE SURPRISES!</div>
+    
+    <div id="icon-layer"></div>
+
+    <div id="calc-win" class="window" style="width: 350px; top: 100px; left: 300px;">
+        <div class="title-bar" onmousedown="dragWin(event, 'calc-win')">
+            <span>Calculator.exe</span>
+            <div class="close-btn" onclick="closeWin('calc-win')">X</div>
+        </div>
+        <div style="padding:20px;">
+            <input type="text" id="b1" style="width:90%; font-size:20px; text-align:right;">
+            <input type="text" id="b2" style="width:90%; font-size:20px; text-align:right; margin-top:5px;">
+            <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:5px; margin-top:10px;">
+                <button onclick="calc('add')">+</button><button onclick="calc('sub')">-</button>
+                <button onclick="calc('mul')">*</button><button onclick="calc('div')">/</button>
+            </div>
+            <div id="res" style="margin-top:10px; background:white; padding:10px; border:1px solid #888; text-align:right;">0</div>
+        </div>
+    </div>
+
+    <div id="msg-win" class="window" style="width: 450px; top: 50px; left: 400px;">
+        <div class="title-bar" onmousedown="dragWin(event, 'msg-win')">
+            <span>Messages.exe</span>
+            <div class="close-btn" onclick="closeWin('msg-win')">X</div>
+        </div>
+        <div class="chat-container">
+            <div class="chat-sidebar">
+                <div class="contact" onclick="loadChat('chance')">Chance</div>
+                <div class="contact" onclick="loadChat('coolkidd')">C00lkidd</div>
+                <div class="contact" onclick="loadChat('elliot')">Elliot</div>
+            </div>
+            <div class="chat-main" id="chat-box"></div>
+        </div>
+    </div>
+
+    <div id="social-win" class="window" style="top: 150px; left: 150px;">
+        <div class="title-bar" onmousedown="dragWin(event, 'social-win')">
+            <span>Socials.exe</span>
+            <div class="close-btn" onclick="closeWin('social-win')">X</div>
+        </div>
+        <div class="feed">
+            <div class="post">
+                <div class="user-info"><img src="https://c.tenor.com/79S_m8W_mIAAAAAd/chance-forsaken-roblox-forsaken.gif">Chance</div>
+                <img src="https://c.tenor.com/79S_m8W_mIAAAAAd/chance-forsaken-roblox-forsaken.gif">
+                <p class="caption">Calculation complete. Probability of winning: 100%. 🎲</p>
+            </div>
+            <div class="post">
+                <div class="user-info"><img src="https://c.tenor.com/Z47oO3v1Vv8AAAAd/c00lkidd-forsaken-roblox.gif">C00lkidd</div>
+                <img src="https://c.tenor.com/Z47oO3v1Vv8AAAAd/c00lkidd-forsaken-roblox.gif">
+                <p class="caption">Give me the lollipops or else! 🍭</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="taskbar"><button class="start-btn">start</button></div>
+
+<script>
+    // GENERIC CAT WINDOW GENERATOR
+    function createCatWindow() {
+        const id = 'cat-' + Math.random().toString(36).substr(2, 9);
+        const win = document.createElement('div');
+        win.className = 'window';
+        win.id = id;
+        win.style.display = 'block';
+        win.style.width = '300px';
+        win.style.top = (100 + Math.random() * 200) + 'px';
+        win.style.left = (100 + Math.random() * 400) + 'px';
+        win.style.zIndex = ++topZ;
+        win.innerHTML = `
+            <div class="title-bar" onmousedown="dragWin(event, '${id}')">
+                <span>CatSurprise.jpg</span>
+                <div class="close-btn" onclick="closeWin('${id}')">X</div>
+            </div>
+            <div style="padding:10px; background:white; text-align:center;">
+                <img src="https://cataas.com/cat/cute?t=${Math.random()}" style="width:100%;">
+            </div>
+        `;
+        document.getElementById('desktop').appendChild(win);
+    }
+
+    // ICON DATA
+    const apps = [
+        { name: "Calc", icon: "https://cdn-icons-png.flaticon.com/512/2344/2344132.png", id: 'calc-win' },
+        { name: "Messages", icon: "https://cdn-icons-png.flaticon.com/512/732/732200.png", id: 'msg-win' },
+        { name: "Socials", icon: "https://cdn-icons-png.flaticon.com/512/1384/1384063.png", id: 'social-win' },
+        // FLOOD OF APPS
+        { name: "Photos", icon: "https://cdn-icons-png.flaticon.com/512/1042/1042339.png", type: 'cat' },
+        { name: "Trash", icon: "https://cdn-icons-png.flaticon.com/512/3342/3342137.png", type: 'cat' },
+        { name: "Notes", icon: "https://cdn-icons-png.flaticon.com/512/2965/2965313.png", type: 'cat' },
+        { name: "Games", icon: "https://cdn-icons-png.flaticon.com/512/686/686588.png", type: 'cat' },
+        { name: "Browser", icon: "https://cdn-icons-png.flaticon.com/512/10473/10473615.png", type: 'cat' },
+        { name: "Music", icon: "https://cdn-icons-png.flaticon.com/512/4430/4430494.png", type: 'cat' },
+        { name: "Settings", icon: "https://cdn-icons-png.flaticon.com/512/2040/2040504.png", type: 'cat' },
+        { name: "Mail", icon: "https://cdn-icons-png.flaticon.com/512/561/561127.png", type: 'cat' },
+        { name: "Clock", icon: "https://cdn-icons-png.flaticon.com/512/2088/2088617.png", type: 'cat' },
+        { name: "Security", icon: "https://cdn-icons-png.flaticon.com/512/1162/1162456.png", type: 'cat' },
+        { name: "Documents", icon: "https://cdn-icons-png.flaticon.com/512/906/906313.png", type: 'cat' },
+        { name: "Videos", icon: "https://cdn-icons-png.flaticon.com/512/4221/4221419.png", type: 'cat' },
+        { name: "Paint", icon: "https://cdn-icons-png.flaticon.com/512/588/588395.png", type: 'cat' },
+        { name: "Help", icon: "https://cdn-icons-png.flaticon.com/512/189/189665.png", type: 'cat' },
+        { name: "Maps", icon: "https://cdn-icons-png.flaticon.com/512/854/854878.png", type: 'cat' }
+    ];
+
+    const layer = document.getElementById('icon-layer');
+    apps.forEach((app, i) => {
+        const div = document.createElement('div');
+        div.className = 'icon';
+        div.style.left = (20 + Math.floor(i / 6) * 100) + 'px';
+        div.style.top = (100 + (i % 6) * 110) + 'px';
+        div.innerHTML = `<img src="${app.icon}"><span>${app.name}</span>`;
+        div.ondblclick = () => app.id ? openWin(app.id) : createCatWindow();
+        
+        div.onmousedown = (e) => {
+            let ox = e.clientX - div.offsetLeft, oy = e.clientY - div.offsetTop;
+            document.onmousemove = (ev) => { div.style.left = (ev.clientX - ox) + 'px'; div.style.top = (ev.clientY - oy) + 'px'; };
+            document.onmouseup = () => document.onmousemove = null;
+        };
+        layer.appendChild(div);
+    });
+
+    // CHAT DATA
+    const chats = {
+        chance: [{t: "I'm on a streak!", s: 'recieved'}, {t: "Luck is just math.", s: 'received'}, {t: "False.", s: 'recieved'}],
+        coolkidd: [{t: "gimme lollipops", s: 'received'}, {t: "No.", s: 'sent'}],
+        elliot: [{t: "Pizza?", s: 'sent'}, {t: "Be there in a bit.", s: 'received'}]
+    };
+    function loadChat(n) { document.getElementById('chat-box').innerHTML = chats[n].map(m => `<div class="bubble ${m.s}">${m.t}</div>`).join(''); }
+
+    // SYSTEM LOGIC
+    let topZ = 100;
+    function openWin(id) { let w = document.getElementById(id); w.style.display='block'; w.style.zIndex=++topZ; }
+    function closeWin(id) { document.getElementById(id).style.display='none'; }
+    function dragWin(e, id) { 
+        let w = document.getElementById(id); w.style.zIndex = ++topZ;
+        let ox = e.clientX - w.offsetLeft, oy = e.clientY - w.offsetTop;
+        document.onmousemove = (ev) => { w.style.left = (ev.clientX - ox) + 'px'; w.style.top = (ev.clientY - oy) + 'px'; };
+        document.onmouseup = () => document.onmousemove = null;
+    }
+
+    function checkLogin() {
+        if(document.getElementById('passInput').value === '1234') {
+            document.getElementById('login-screen').style.display = 'none';
+            document.getElementById('loading-screen').style.display = 'flex';
+            let p = 0, i = setInterval(() => {
+                p += 10; document.getElementById('progress').style.width = p + '%';
+                if(p>=100) { clearInterval(i); document.getElementById('loading-screen').style.display='none'; document.getElementById('desktop').style.display='block'; }
+            }, 100);
+        }
+    }
+
+    function calc(op) {
+        const n1 = parseInt(document.getElementById('b1').value, 2);
+        const n2 = parseInt(document.getElementById('b2').value, 2);
+        let r = 0; if(op==='add') r=n1+n2; if(op==='sub') r=n1-n2; if(op==='mul') r=n1*n2; if(op==='div') r=n2?Math.floor(n1/n2):"ERR";
+        document.getElementById('res').innerText = r.toString(2);
+    }
+</script>
+</body>
+</html>
